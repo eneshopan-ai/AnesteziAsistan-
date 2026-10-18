@@ -7,6 +7,7 @@ Sahibi: Enes (anestezi ve yoğun bakım hekimi, Trabzon). Yanıtlar Türkçe ver
 ## Yapı
 
 - `index.html` — giriş, `window.AA_BUILD`, sürüm denetleyici betik
+- `apple-touch-icon.png` — iPhone ana ekran simgesi (180×180, tam kaplayan zemin, saydamlık yok); `index.html`'de `apple-touch-icon` bağlantısı. Simge değişirse kullanıcı kısayolu silip yeniden eklemelidir.
 - `js/data.js` — ilaç/endikasyon tanımları, uyarı kuralları (ör. PRIS)
 - `js/engines.js` — infüzyon hesap motoru (`makeDrug`, birim dönüşümleri)
 - `js/screens-calc.js` — hesaplayıcı ekranı, formül gösterimi, kayıtlı durum
