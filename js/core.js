@@ -196,7 +196,8 @@
       const m = Math.abs(value);
       if (m === 0) return '0';
       if (m < 0.1) return nf(0, 3).format(value);
-      if (m < 1) return nf(0, 2).format(value);
+      // Tam üç basamaklı değerler (ör. milrinonun 0,375 minimum dozu) yuvarlanmadan gösterilir
+      if (m < 1) return nf(0, Math.abs(m * 1000 - Math.round(m * 1000)) < 1e-6 ? 3 : 2).format(value);
       if (m < 100) return nf(0, 1).format(value);
       return nf(0, 0).format(value);
     },

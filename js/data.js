@@ -173,6 +173,15 @@
       typicalDose: 5, maximumDose: 20,
       bands: [band('low', 0, 5, 'success'), band('standard', 5, 10, 'info'), band('high', 10, 20, 'warning'), band('excessive', 20, 40, 'danger')],
       presets: [[1, 250, 250], [2, 250, 500], [3, 500, 250], [4, 500, 500]], defaultPreset: 1, noteCount: 4, warningCount: 3
+    },
+    // Milrinon (PDE-3 inhibitörü): idame 0,375 (minimum) – 0,5 (standart) – 0,75 (maksimum) mcg/kg/dk, ABD prospektüsü.
+    // Hazırlıklar prospektüsteki 200 mcg/mL seyreltmeleri ve hazır torbalardır. Bant sınırları sınır dozlar üst banda düşsün diye 1e-9 kaydırıldı.
+    milrinoneInfusion: {
+      id: 'milrinoneInfusion', key: 'milrinone', icon: 'heart-plus', tint: 'secondary',
+      doseUnit: 'mcgPerKgPerMinute', doseRange: R(0.375, 0.75), sliderRange: R(0, 1.5), doseStep: 0.025,
+      typicalDose: 0.5, maximumDose: 0.75,
+      bands: [band('low', 0, 0.375 - 1e-9, 'textSecondary'), band('minimum', 0.375, 0.5 - 1e-9, 'success'), band('standard', 0.5, 0.75, 'info'), band('excessive', 0.75 + 1e-9, 3.0, 'danger')],
+      presets: [[1, 10, 50], [2, 20, 100], [3, 40, 200]], defaultPreset: 1, noteCount: 4, warningCount: 3
     }
   };
   for (const d of Object.values(VASO)) {
@@ -407,6 +416,19 @@
       bands: [sband('low', 0, 2, 'success'), sband('high', 3, 8, 'danger')],
       maxPoints: 8, threshold: 3, noteCount: 5, showsSepsisWarnings: false
     },
+    // FLACC (Merkel 1997): sözel bildirimde bulunamayan çocukta ağrı; beş madde × 0–2
+    flaccScore: {
+      id: 'flaccScore', key: 'flacc', icon: 'baby', tint: 'pink',
+      items: [
+        item('face', choice(opt('faceNone', 0), opt('faceOccasional', 1), opt('faceFrequent', 2))),
+        item('legs', choice(opt('legsRelaxed', 0), opt('legsUneasy', 1), opt('legsKicking', 2))),
+        item('activity', choice(opt('activityQuiet', 0), opt('activitySquirming', 1), opt('activityArched', 2))),
+        item('cry', choice(opt('cryNone', 0), opt('cryMoans', 1), opt('crySteady', 2))),
+        item('consolability', choice(opt('consolContent', 0), opt('consolReassured', 1), opt('consolDifficult', 2)))
+      ],
+      bands: [sband('relaxed', 0, 0, 'success'), sband('mild', 1, 3, 'info'), sband('moderate', 4, 6, 'warning'), sband('severe', 7, 10, 'danger')],
+      maxPoints: 10, threshold: 4, noteCount: 5, showsSepsisWarnings: false
+    },
     // Klinik Kırılganlık Ölçeği (Rockwood 2005; CFS 2.0, 2020)
     clinicalFrailtyScale: {
       id: 'clinicalFrailtyScale', key: 'cfs', icon: 'footprints', tint: 'info',
@@ -599,6 +621,7 @@
     entry('sari', 'chart-bar', 'tertiary', 'scores', 'elGanzouriScore'),
     entry('lemon', 'list-checks', 'warning', 'scores', 'lemonScore'),
     entry('macocha', 'bed-double', 'danger', 'scores', 'macochaScore'),
+    entry('flacc', 'baby', 'pink', 'scores', 'flaccScore'),
     entry('tubeSize', 'lungs', 'success', 'airway', null),
     entry('tidalVolume', 'wind', 'accentSoft', 'airway', null),
     entry('apfel', 'list-ordered', 'tertiary', 'scores', null)
@@ -613,6 +636,7 @@
     entry('isoprenaline', 'heart', 'warning', 'vasoactive', 'isoprenalineInfusion'),
     entry('dexmedetomidine', 'moon-star', 'cyan', 'vasoactive', 'dexmedetomidineInfusion'),
     entry('dobutamine', 'heart', 'indigo', 'vasoactive', 'dobutamineInfusion'),
+    entry('milrinone', 'heart-plus', 'secondary', 'vasoactive', 'milrinoneInfusion'),
     entry('icuSedation', 'pill', 'secondary', 'infusion', null),
     entry('sofa', 'activity-square', 'danger', 'sepsis', 'sofaScore'),
     entry('sofa2', 'layers', 'danger', 'sepsis', 'sofa2Score'),
@@ -626,6 +650,7 @@
     entry('camicu', 'brain', 'tertiary', 'sepsis', 'camICUScore'),
     entry('prediliric', 'chart-line', 'secondary', 'sepsis', 'preDelericScore'),
     entry('cpot', 'scan-face', 'warning', 'sepsis', 'cpotScore'),
+    entry('flacc', 'baby', 'pink', 'sepsis', 'flaccScore'),
     entry('cfs', 'footprints', 'info', 'sepsis', 'clinicalFrailtyScale'),
     entry('mnutric', 'utensils', 'success', 'sepsis', 'mNutricScore'),
     entry('charlson', 'clipboard-list', 'tertiary', 'sepsis', 'charlsonIndex'),

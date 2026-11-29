@@ -377,7 +377,8 @@
         out.rows.map(r => '<tr class="' + (r.isCurrent ? 'cur' : '') + '"><td>' + esc(Fmt.smart(r.rate)) + '</td><td class="strong">' + esc(Fmt.dose(r.dose)) + '</td></tr>').join('') + '</tbody></table></div>' +
         '<div class="sec-sub">' + esc(drug.unit.weightBased ? T('vaso.tableFooter', { weight: Fmt.smart(w || 0) }) : T('vaso.tableFooterFixed')) + '</div>');
       const notes = notesCard(T('vaso.notesTitle'), [1, 2, 3, 4].slice(0, drug.noteCount).map(n => T('vaso.' + drug.key + '.note' + n)), drug.tint);
-      return result + table + notes + UI.warningsCard(out.warnings) + '<div class="actions">' + shareButton() + UI.addToPatientButton(drug.tint) + '</div>';
+      const refs = AA.refsCard ? AA.refsCard(id, drug.tint) : '';
+      return result + table + notes + refs + UI.warningsCard(out.warnings) + '<div class="actions">' + shareButton() + UI.addToPatientButton(drug.tint) + '</div>';
     };
 
     const shareText = out => {

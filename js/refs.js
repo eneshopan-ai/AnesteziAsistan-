@@ -66,7 +66,13 @@
     ranzani2025: { cite: 'Ranzani OT, Singer M, Salluh JIF, et al. Development and validation of the Sequential Organ Failure Assessment (SOFA)-2 score. JAMA. 2025;334:2090–2103.', doi: '10.1001/jama.2025.20516', pmid: '41159833' },
     moreno2025: { cite: 'Moreno R, et al. Rationale and methodological approach underlying the development of the Sequential Organ Failure Assessment (SOFA)-2 score. JAMA Netw Open. 2025;8(10):e2545040.', doi: '10.1001/jamanetworkopen.2025.45040' },
     emaBridion: { cite: 'European Medicines Agency. Bridion (sugammadex) — Summary of Product Characteristics (EPAR product information), sections 2, 4.2, 4.3, 4.4, 4.5, 6.5.', url: 'https://www.ema.europa.eu/en/documents/product-information/bridion-epar-product-information_en.pdf' },
-    fdaBridion: { cite: 'Merck Sharp & Dohme. BRIDION (sugammadex) injection, for intravenous use: prescribing information. U.S. Food and Drug Administration; revised 11/2022.', url: 'https://www.accessdata.fda.gov/drugsatfda_docs/label/2022/022225Orig1s012lbl.pdf' }
+    fdaBridion: { cite: 'Merck Sharp & Dohme. BRIDION (sugammadex) injection, for intravenous use: prescribing information. U.S. Food and Drug Administration; revised 11/2022.', url: 'https://www.accessdata.fda.gov/drugsatfda_docs/label/2022/022225Orig1s012lbl.pdf' },
+    milrinoneLabel: { cite: 'Milrinone lactate injection: U.S. prescribing information (Pfizer labeling) — dosage and administration, renal dose adjustment, clinical pharmacology.', url: 'https://labeling.pfizer.com/ShowLabeling.aspx?id=7388' },
+    cuffe2002: { cite: 'Cuffe MS, Califf RM, Adams KF Jr, et al. Short-term intravenous milrinone for acute exacerbation of chronic heart failure: a randomized controlled trial. JAMA. 2002;287(12):1541–1547.', doi: '10.1001/jama.287.12.1541' },
+    mathew2021: { cite: 'Mathew R, et al. Milrinone as compared with dobutamine in the treatment of cardiogenic shock. N Engl J Med. 2021;385:516–525.', doi: '10.1056/NEJMoa2026845', pmid: '34347952' },
+    merkel1997: { cite: 'Merkel SI, Voepel-Lewis T, Shayevitz JR, Malviya S. The FLACC: a behavioral scale for scoring postoperative pain in young children. Pediatr Nurs. 1997;23(3):293–297.', pmid: '9220806' },
+    malviya2006: { cite: 'Malviya S, Voepel-Lewis T, Burke C, Merkel S, Tait AR. The revised FLACC observational pain tool: improved reliability and validity for pain assessment in children with cognitive impairment. Paediatr Anaesth. 2006;16(3):258–265.', pmid: '16490089' },
+    voepellewis2010: { cite: 'Voepel-Lewis T, Zanotti J, Dammeyer JA, Merkel S. Reliability and validity of the face, legs, activity, cry, consolability behavioral tool in assessing acute pain in critically ill patients. Am J Crit Care. 2010;19(1):55–61.', doi: '10.4037/ajcc2010624', pmid: '20045849' }
   };
 
   const CALC_REFS = {
@@ -106,7 +112,9 @@
     preDelericScore: ['boogaard2012', 'boogaard2014'],
     qsofaScore: ['singer2016'],
     sofaScore: ['vincent1996', 'singer2016'],
-    sofa2Score: ['ranzani2025', 'moreno2025']
+    sofa2Score: ['ranzani2025', 'moreno2025'],
+    milrinoneInfusion: ['milrinoneLabel', 'cuffe2002', 'mathew2021'],
+    flaccScore: ['merkel1997', 'malviya2006', 'voepellewis2010']
   };
 
   const link = (href, label) => '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700;text-decoration:none;margin-right:12px">' + esc(label) + ' ↗</a>';
