@@ -72,7 +72,8 @@
     mathew2021: { cite: 'Mathew R, et al. Milrinone as compared with dobutamine in the treatment of cardiogenic shock. N Engl J Med. 2021;385:516–525.', doi: '10.1056/NEJMoa2026845', pmid: '34347952' },
     merkel1997: { cite: 'Merkel SI, Voepel-Lewis T, Shayevitz JR, Malviya S. The FLACC: a behavioral scale for scoring postoperative pain in young children. Pediatr Nurs. 1997;23(3):293–297.', pmid: '9220806' },
     malviya2006: { cite: 'Malviya S, Voepel-Lewis T, Burke C, Merkel S, Tait AR. The revised FLACC observational pain tool: improved reliability and validity for pain assessment in children with cognitive impairment. Paediatr Anaesth. 2006;16(3):258–265.', pmid: '16490089' },
-    voepellewis2010: { cite: 'Voepel-Lewis T, Zanotti J, Dammeyer JA, Merkel S. Reliability and validity of the face, legs, activity, cry, consolability behavioral tool in assessing acute pain in critically ill patients. Am J Crit Care. 2010;19(1):55–61.', doi: '10.4037/ajcc2010624', pmid: '20045849' }
+    voepellewis2010: { cite: 'Voepel-Lewis T, Zanotti J, Dammeyer JA, Merkel S. Reliability and validity of the face, legs, activity, cry, consolability behavioral tool in assessing acute pain in critically ill patients. Am J Crit Care. 2010;19(1):55–61.', doi: '10.4037/ajcc2010624', pmid: '20045849' },
+    fdaBrevibloc: { cite: 'Baxter Healthcare. BREVIBLOC (esmolol hydrochloride) injection, for intravenous use: prescribing information. U.S. Food and Drug Administration; 2023.', url: 'https://www.accessdata.fda.gov/drugsatfda_docs/label/2023/019386s053lbl.pdf' }
   };
 
   const CALC_REFS = {
@@ -114,7 +115,8 @@
     sofaScore: ['vincent1996', 'singer2016'],
     sofa2Score: ['ranzani2025', 'moreno2025'],
     milrinoneInfusion: ['milrinoneLabel', 'cuffe2002', 'mathew2021'],
-    flaccScore: ['merkel1997', 'malviya2006', 'voepellewis2010']
+    flaccScore: ['merkel1997', 'malviya2006', 'voepellewis2010'],
+    esmololInfusion: ['fdaBrevibloc']
   };
 
   const link = (href, label) => '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700;text-decoration:none;margin-right:12px">' + esc(label) + ' ↗</a>';

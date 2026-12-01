@@ -94,6 +94,26 @@
         { key: 'obesityDosingWeight', severity: 1, evaluate: e => (e.profile.isObese && e.basis === 'total')
           ? { lean: Fmt.decimal(e.profile.leanBodyWeight), adjusted: Fmt.decimal(e.profile.adjustedBodyWeight) } : null }
       ]
+    },
+    // Esmolol (Brevibloc): kısa etkili kardiyoselektif β1 bloker, ABD prospektüsüne göre. Yükleme 500 mcg/kg 1 dakikada,
+    // idame 50 mcg/kg/dk'dan başlar ve en az 4 dakika arayla titre edilir; üst sınır taşikardide 200, hipertansiyonda 300 mcg/kg/dk.
+    // weightChart: kiloya göre hızlı başvuru tablosu (yükleme mL/dk, idame mL/sa), seçili konsantrasyonla hesaplanır.
+    esmololInfusion: {
+      id: 'esmololInfusion', icon: 'heart-pulse', tint: 'danger',
+      doseUnit: 'mcgPerKgPerMinute', concentrationUnit: 'mgPerMl',
+      indications: [
+        { id: 'perioperative', icon: 'activity', doseRange: R(50, 300), typicalDose: 50, titrationStep: 50, sliderRange: R(25, 350), loadingRange: R(500, 1000), typicalLoading: 500 },
+        { id: 'svt', icon: 'heart-pulse', doseRange: R(50, 200), typicalDose: 50, titrationStep: 50, sliderRange: R(25, 300), loadingRange: R(500, 500), typicalLoading: 500 }
+      ],
+      presets: [[2500, 250], [100, 10], [2000, 100]],
+      defaultPreparation: { mode: 'direct', directConcentration: 10, totalDrugMg: 2500, totalVolumeMl: 250 },
+      limits: { minimumUseful: 1, peripheralMaximum: 10, absoluteMaximum: 20 },
+      standingSeverities: [1, 0, 0],
+      rules: [
+        { key: 'tachycardiaCap', severity: 1, evaluate: e => e.indication.id === 'perioperative' && e.dose > 200 && e.dose <= 300 ? { dose: Fmt.smart(e.dose) } : null },
+        { key: 'immediateControl', severity: 0, evaluate: e => e.includesLoadingDose && e.loadingDose > 500 ? { bolus: Fmt.smart(e.loadingDose) } : null }
+      ],
+      weightChart: { weights: [40, 50, 60, 70, 80, 90, 100, 110, 120], doses: [50, 100, 150, 200, 250, 300], loading: 500 }
     }
   };
 
@@ -607,6 +627,7 @@
     entry('propofol', 'droplets', 'secondary', 'infusion', 'propofolInfusion'),
     entry('remifentanil', 'audio-waveform', 'tertiary', 'infusion', 'remifentanilInfusion'),
     entry('ketamine', 'brain', 'warning', 'infusion', 'ketamineInfusion'),
+    entry('esmolol', 'heart-pulse', 'danger', 'infusion', 'esmololInfusion'),
     entry('localAnestheticMax', 'syringe', 'warning', 'emergency', 'localAnestheticMax'),
     entry('lastLipid', 'droplet', 'danger', 'emergency', 'lastLipid'),
     entry('malignantHyperthermia', 'flame', 'danger', 'emergency', 'malignantHyperthermia'),
@@ -637,6 +658,7 @@
     entry('dexmedetomidine', 'moon-star', 'cyan', 'vasoactive', 'dexmedetomidineInfusion'),
     entry('dobutamine', 'heart', 'indigo', 'vasoactive', 'dobutamineInfusion'),
     entry('milrinone', 'heart-plus', 'secondary', 'vasoactive', 'milrinoneInfusion'),
+    entry('esmolol', 'heart-pulse', 'danger', 'infusion', 'esmololInfusion'),
     entry('icuSedation', 'pill', 'secondary', 'infusion', null),
     entry('sofa', 'activity-square', 'danger', 'sepsis', 'sofaScore'),
     entry('sofa2', 'layers', 'danger', 'sepsis', 'sofa2Score'),

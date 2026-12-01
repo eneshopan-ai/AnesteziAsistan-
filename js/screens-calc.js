@@ -216,6 +216,23 @@
         '<div class="sec-sub">' + esc(T('titration.footer', { weight: Fmt.decimal(out.dosingWeightKg), concentration: formattedConc(out.concentrationMgPerMl) })) + '</div>');
     };
 
+    // Kiloya göre hızlı başvuru tablosu (ör. esmolol şeması). Hasta kilosundan bağımsızdır; seçili konsantrasyonla hesaplanır.
+    const weightChartSection = () => {
+      const chart = AA.DRUGS[drugId].weightChart, c = concentration();
+      if (!chart || !(c > 0)) return '';
+      const i = ind(), rateUnit = T('unit.mlPerHour');
+      const loadingRow = '<tr class="load"><td>' + esc(T('calc.chart.loading')) + '<small>' + esc(T('calc.chart.loadingSub', { dose: Fmt.smart(chart.loading), unit: bolusUnit })) + '</small></td>' +
+        chart.weights.map(w => '<td>' + esc(Fmt.smart(chart.loading * w * drug.unit.bolusMgFactor / c)) + '</td>').join('') + '</tr>';
+      const doseRows = chart.doses.map(d => '<tr class="' + (Math.abs(d - s.dose) < 0.0005 ? 'cur' : '') + '"><td>' + esc(Fmt.smart(d)) +
+        (AA.inRange(i.doseRange, d) ? '' : '<span class="mini-warn">' + icon('triangle-alert') + '</span>') + '</td>' +
+        chart.weights.map(w => '<td>' + esc(Fmt.smart(d * w * drug.unit.mgPerHourFactor / c)) + '</td>').join('') + '</tr>').join('');
+      return card(sectionHeader({ title: T('calc.chart.title'), subtitle: T('calc.chart.subtitle', { concentration: formattedConc(c) }), icon: 'table', tint: drug.tint }) +
+        '<div class="tbl-wrap" style="' + tintStyle(drug.tint) + '"><table class="tbl chart"><thead><tr><th>' + esc(T('calc.chart.corner', { unit: unitTitle })) + '</th>' +
+        chart.weights.map(w => '<th>' + esc(Fmt.smart(w)) + '</th>').join('') + '</tr></thead><tbody>' + loadingRow +
+        '<tr class="sub"><td colspan="' + (chart.weights.length + 1) + '">' + esc(T('calc.chart.maintenance', { unit: unitTitle, rate: rateUnit })) + '</td></tr>' + doseRows + '</tbody></table></div>' +
+        '<div class="sec-sub">' + esc(T('calc.chart.footer')) + '</div>');
+    };
+
     const shareText = out => {
       const pt = PatientStore.patient;
       const lines = [drug.name + ' — ' + ind().title,
@@ -234,8 +251,9 @@
       tint: drug.tint, title: drug.name,
       topRight: () => resetBtn(drug.tint) + iconBtn('nav', 'book-open', T('calc.drugInfoLink'), drug.tint).replace('data-act="nav"', 'data-act="nav" data-to="ref-' + drugId + '"'),
       body: () => header() + AA.patientCard({ derived: true }) + indicationSection() + region('basis', basisSection()) + prepSection() + doseSection() + loadingSection() +
-        region('result', resultSection()) + region('titration', titrationSection()) + region('warnings', warnings()) + region('actions', actions()) + UI.footnote(T('calc.sourcesFooter')),
-      regions: { basis: basisSection, pin: pinButton, presets: presetsHTML, conc: concSummary, loadingTiles, result: resultSection, titration: titrationSection, warnings, actions },
+        region('result', resultSection()) + region('titration', titrationSection()) + region('chart', weightChartSection()) + region('warnings', warnings()) + region('actions', actions()) +
+        (AA.refsCard ? AA.refsCard(drugId, drug.tint) : '') + UI.footnote(T('calc.sourcesFooter')),
+      regions: { basis: basisSection, pin: pinButton, presets: presetsHTML, conc: concSummary, loadingTiles, result: resultSection, titration: titrationSection, chart: weightChartSection, warnings, actions },
       sticky() {
         const out = output();
         if (!out) return '';
