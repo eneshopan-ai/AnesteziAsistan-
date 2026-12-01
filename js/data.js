@@ -94,26 +94,6 @@
         { key: 'obesityDosingWeight', severity: 1, evaluate: e => (e.profile.isObese && e.basis === 'total')
           ? { lean: Fmt.decimal(e.profile.leanBodyWeight), adjusted: Fmt.decimal(e.profile.adjustedBodyWeight) } : null }
       ]
-    },
-    // Esmolol (Brevibloc): kısa etkili kardiyoselektif β1 bloker, ABD prospektüsüne göre. Yükleme 500 mcg/kg 1 dakikada,
-    // idame 50 mcg/kg/dk'dan başlar ve en az 4 dakika arayla titre edilir; üst sınır taşikardide 200, hipertansiyonda 300 mcg/kg/dk.
-    // weightChart: kiloya göre hızlı başvuru tablosu (yükleme mL/dk, idame mL/sa), seçili konsantrasyonla hesaplanır.
-    esmololInfusion: {
-      id: 'esmololInfusion', icon: 'heart-pulse', tint: 'danger',
-      doseUnit: 'mcgPerKgPerMinute', concentrationUnit: 'mgPerMl',
-      indications: [
-        { id: 'perioperative', icon: 'activity', doseRange: R(50, 300), typicalDose: 50, titrationStep: 50, sliderRange: R(25, 350), loadingRange: R(500, 1000), typicalLoading: 500 },
-        { id: 'svt', icon: 'heart-pulse', doseRange: R(50, 200), typicalDose: 50, titrationStep: 50, sliderRange: R(25, 300), loadingRange: R(500, 500), typicalLoading: 500 }
-      ],
-      presets: [[2500, 250], [100, 10], [2000, 100]],
-      defaultPreparation: { mode: 'direct', directConcentration: 10, totalDrugMg: 2500, totalVolumeMl: 250 },
-      limits: { minimumUseful: 1, peripheralMaximum: 10, absoluteMaximum: 20 },
-      standingSeverities: [1, 0, 0],
-      rules: [
-        { key: 'tachycardiaCap', severity: 1, evaluate: e => e.indication.id === 'perioperative' && e.dose > 200 && e.dose <= 300 ? { dose: Fmt.smart(e.dose) } : null },
-        { key: 'immediateControl', severity: 0, evaluate: e => e.includesLoadingDose && e.loadingDose > 500 ? { bolus: Fmt.smart(e.loadingDose) } : null }
-      ],
-      weightChart: { weights: [40, 50, 60, 70, 80, 90, 100, 110, 120], doses: [50, 100, 150, 200, 250, 300], loading: 500 }
     }
   };
 
@@ -141,7 +121,9 @@
   };
   const AMOUNT_UNITS = {
     microgram: { entryTitle: 'unit.mg', baseTitle: 'unit.mcg', entryToBase: 1000, concTitle: 'unit.mcgPerMl' },
-    unit: { entryTitle: 'unit.units', baseTitle: 'unit.units', entryToBase: 1, concTitle: 'unit.unitsPerMl' }
+    unit: { entryTitle: 'unit.units', baseTitle: 'unit.units', entryToBase: 1, concTitle: 'unit.unitsPerMl' },
+    // Doz mcg/kg/dk, konsantrasyon ve miktarlar mg cinsinden gösterilir (ör. esmolol 10 mg/mL); hesap mcg/mL üzerinden yapılır
+    microgramMgConc: { entryTitle: 'unit.mg', baseTitle: 'unit.mcg', entryToBase: 1000, concTitle: 'unit.mgPerMl', concDisplayFactor: 0.001 }
   };
   const band = (id, lo, hi, tint) => ({ id, range: R(lo, hi), tint });
   const VASO = {
@@ -202,12 +184,25 @@
       typicalDose: 0.5, maximumDose: 0.75,
       bands: [band('low', 0, 0.375 - 1e-9, 'textSecondary'), band('minimum', 0.375, 0.5 - 1e-9, 'success'), band('standard', 0.5, 0.75, 'info'), band('excessive', 0.75 + 1e-9, 3.0, 'danger')],
       presets: [[1, 10, 50], [2, 20, 100], [3, 40, 200]], defaultPreset: 1, noteCount: 4, warningCount: 3
+    },
+    // Esmolol (Brevibloc): kısa etkili kardiyoselektif β1 bloker; servis şeması ve ABD prospektüsüyle uyumlu.
+    // Yükleme 500 mcg/kg 1 dakikada; idame 50 mcg/kg/dk'dan başlar, en az 4 dakika arayla 50'şer artırılır (taşikardide ≤ 200, hipertansiyonda ≤ 300).
+    // loading: yükleme kartı; weightChart: şemadaki kilo × doz tablosu; tableDoses: hızlı bakış tablosundaki dozlar.
+    esmololInfusion: {
+      id: 'esmololInfusion', key: 'esmolol', icon: 'heart-pulse', tint: 'danger', amountKey: 'microgramMgConc',
+      doseUnit: 'mcgPerKgPerMinute', doseRange: R(50, 300), sliderRange: R(0, 400), doseStep: 50,
+      typicalDose: 50, maximumDose: 300, amountStep: 100, rateMax: 500, highRate: 100, quickRates: [10, 20, 30, 50, 100],
+      bands: [band('low', 0, 50 - 1e-9, 'textSecondary'), band('tachycardia', 50, 200, 'success'), band('hypertension', 200 + 1e-9, 300, 'warning'), band('excessive', 300 + 1e-9, 1000, 'danger')],
+      presets: [[1, 2500, 250], [2, 100, 10], [3, 2000, 100]], defaultPreset: 1, noteCount: 6, warningCount: 3,
+      tableDoses: [50, 100, 150, 200, 250, 300],
+      loading: { dose: 500, minutes: 1 },
+      weightChart: { weights: [40, 50, 60, 70, 80, 90, 100, 110, 120], doses: [50, 100, 150, 200, 250, 300], loading: 500 }
     }
   };
   for (const d of Object.values(VASO)) {
     d.presets = d.presets.map(([index, totalAmount, totalVolumeMl]) => ({ index, totalAmount, totalVolumeMl }));
     d.unit = VASO_UNITS[d.doseUnit];
-    d.amount = AMOUNT_UNITS[d.unit.amount];
+    d.amount = AMOUNT_UNITS[d.amountKey || d.unit.amount];
     /** Doz bandı: aralık içindeki ilk bant; en üst bandın üzerindeyse o bant. */
     d.bandFor = dose => d.bands.find(b => inRange(b.range, dose)) ||
       (dose > d.bands[d.bands.length - 1].range.hi ? d.bands[d.bands.length - 1] : null);
@@ -627,7 +622,6 @@
     entry('propofol', 'droplets', 'secondary', 'infusion', 'propofolInfusion'),
     entry('remifentanil', 'audio-waveform', 'tertiary', 'infusion', 'remifentanilInfusion'),
     entry('ketamine', 'brain', 'warning', 'infusion', 'ketamineInfusion'),
-    entry('esmolol', 'heart-pulse', 'danger', 'infusion', 'esmololInfusion'),
     entry('localAnestheticMax', 'syringe', 'warning', 'emergency', 'localAnestheticMax'),
     entry('lastLipid', 'droplet', 'danger', 'emergency', 'lastLipid'),
     entry('malignantHyperthermia', 'flame', 'danger', 'emergency', 'malignantHyperthermia'),
@@ -658,7 +652,7 @@
     entry('dexmedetomidine', 'moon-star', 'cyan', 'vasoactive', 'dexmedetomidineInfusion'),
     entry('dobutamine', 'heart', 'indigo', 'vasoactive', 'dobutamineInfusion'),
     entry('milrinone', 'heart-plus', 'secondary', 'vasoactive', 'milrinoneInfusion'),
-    entry('esmolol', 'heart-pulse', 'danger', 'infusion', 'esmololInfusion'),
+    entry('esmolol', 'heart-pulse', 'danger', 'vasoactive', 'esmololInfusion'),
     entry('icuSedation', 'pill', 'secondary', 'infusion', null),
     entry('sofa', 'activity-square', 'danger', 'sepsis', 'sofaScore'),
     entry('sofa2', 'layers', 'danger', 'sepsis', 'sofa2Score'),

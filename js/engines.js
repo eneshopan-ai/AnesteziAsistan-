@@ -233,6 +233,12 @@
         }));
       }
       const range = input.drug.doseRange;
+      // İlaç kendi doz basamaklarını tanımlıyorsa (ör. esmolol şeması 50–300) onlar kullanılır
+      if (input.drug.tableDoses) {
+        return input.drug.tableDoses.map(dose => ({
+          rate: (dose * divisor) / concentration, dose, isCurrent: Math.abs(dose - currentDose) < 0.0005
+        }));
+      }
       const step = (range.hi - range.lo) / 9;
       return Array.from({ length: 10 }, (_, i) => range.lo + i * step).map(dose => ({
         rate: (dose * divisor) / concentration, dose, isCurrent: Math.abs(dose - currentDose) < step / 2
@@ -257,7 +263,7 @@
       if (rate > 0 && rate < 0.5) {
         result.push(W(1, T('vaso.warn.lowRate.title'), T('vaso.warn.lowRate.message', { rate: Fmt.decimal(rate, 2) })));
       }
-      if (rate > 50) {
+      if (rate > (drug.highRate || 50)) {
         result.push(W(1, T('vaso.warn.highRate.title'), T('vaso.warn.highRate.message', { rate: Fmt.smart(rate) })));
       }
       if (!drug.unit.weightBased) {

@@ -28,6 +28,21 @@
       (summary ? '<p style="margin:0;font-size:12.5px;color:var(--textTertiary)">' + UI.rich(summary) + '</p>' : '') + extra);
   const rangeText = (r, max) => r.lo === r.hi ? String(r.lo) : (r.hi >= max ? '≥ ' + r.lo : r.lo + '–' + r.hi);
 
+  /** Kiloya göre hızlı başvuru tablosu (ör. esmolol şeması): yükleme mL (= mL/dk, 1 dakikada) ve idame mL/sa.
+   *  Hasta kilosundan bağımsızdır; concMcgPerMl seçili hazırlığın mcg/mL konsantrasyonudur. */
+  const weightChartCard = ({ chart, concMcgPerMl, concText, doseUnit, currentDose, recRange, tint }) => {
+    const loadingRow = '<tr class="load"><td>' + esc(T('calc.chart.loading')) + '<small>' + esc(T('calc.chart.loadingSub', { dose: Fmt.smart(chart.loading), unit: T('unit.mcgPerKg') })) + '</small></td>' +
+      chart.weights.map(w => '<td>' + esc(Fmt.smart(chart.loading * w / concMcgPerMl)) + '</td>').join('') + '</tr>';
+    const doseRows = chart.doses.map(d => '<tr class="' + (currentDose != null && Math.abs(d - currentDose) < 0.0005 ? 'cur' : '') + '"><td>' + esc(Fmt.smart(d)) +
+      (AA.inRange(recRange, d) ? '' : '<span class="mini-warn">' + icon('triangle-alert') + '</span>') + '</td>' +
+      chart.weights.map(w => '<td>' + esc(Fmt.smart(d * w * 60 / concMcgPerMl)) + '</td>').join('') + '</tr>').join('');
+    return card(sectionHeader({ title: T('calc.chart.title'), subtitle: T('calc.chart.subtitle', { concentration: concText }), icon: 'table', tint }) +
+      '<div class="tbl-wrap" style="' + tintStyle(tint) + '"><table class="tbl chart"><thead><tr><th>' + esc(T('calc.chart.corner')) + '</th>' +
+      chart.weights.map(w => '<th>' + esc(Fmt.smart(w)) + '</th>').join('') + '</tr></thead><tbody>' + loadingRow +
+      '<tr class="sub"><td colspan="' + (chart.weights.length + 1) + '">' + esc(T('calc.chart.maintenance', { unit: doseUnit, rate: T('unit.mlPerHour') })) + '</td></tr>' + doseRows + '</tbody></table></div>' +
+      '<div class="sec-sub">' + esc(T('calc.chart.footer')) + '</div>');
+  };
+
   // ================================================================ 1) İnfüzyon hesaplayıcısı (anestezi)
   function infusionScreen(drugId) {
     const drug = AA.makeDrug(drugId);
@@ -216,23 +231,6 @@
         '<div class="sec-sub">' + esc(T('titration.footer', { weight: Fmt.decimal(out.dosingWeightKg), concentration: formattedConc(out.concentrationMgPerMl) })) + '</div>');
     };
 
-    // Kiloya göre hızlı başvuru tablosu (ör. esmolol şeması). Hasta kilosundan bağımsızdır; seçili konsantrasyonla hesaplanır.
-    const weightChartSection = () => {
-      const chart = AA.DRUGS[drugId].weightChart, c = concentration();
-      if (!chart || !(c > 0)) return '';
-      const i = ind(), rateUnit = T('unit.mlPerHour');
-      const loadingRow = '<tr class="load"><td>' + esc(T('calc.chart.loading')) + '<small>' + esc(T('calc.chart.loadingSub', { dose: Fmt.smart(chart.loading), unit: bolusUnit })) + '</small></td>' +
-        chart.weights.map(w => '<td>' + esc(Fmt.smart(chart.loading * w * drug.unit.bolusMgFactor / c)) + '</td>').join('') + '</tr>';
-      const doseRows = chart.doses.map(d => '<tr class="' + (Math.abs(d - s.dose) < 0.0005 ? 'cur' : '') + '"><td>' + esc(Fmt.smart(d)) +
-        (AA.inRange(i.doseRange, d) ? '' : '<span class="mini-warn">' + icon('triangle-alert') + '</span>') + '</td>' +
-        chart.weights.map(w => '<td>' + esc(Fmt.smart(d * w * drug.unit.mgPerHourFactor / c)) + '</td>').join('') + '</tr>').join('');
-      return card(sectionHeader({ title: T('calc.chart.title'), subtitle: T('calc.chart.subtitle', { concentration: formattedConc(c) }), icon: 'table', tint: drug.tint }) +
-        '<div class="tbl-wrap" style="' + tintStyle(drug.tint) + '"><table class="tbl chart"><thead><tr><th>' + esc(T('calc.chart.corner', { unit: unitTitle })) + '</th>' +
-        chart.weights.map(w => '<th>' + esc(Fmt.smart(w)) + '</th>').join('') + '</tr></thead><tbody>' + loadingRow +
-        '<tr class="sub"><td colspan="' + (chart.weights.length + 1) + '">' + esc(T('calc.chart.maintenance', { unit: unitTitle, rate: rateUnit })) + '</td></tr>' + doseRows + '</tbody></table></div>' +
-        '<div class="sec-sub">' + esc(T('calc.chart.footer')) + '</div>');
-    };
-
     const shareText = out => {
       const pt = PatientStore.patient;
       const lines = [drug.name + ' — ' + ind().title,
@@ -251,9 +249,8 @@
       tint: drug.tint, title: drug.name,
       topRight: () => resetBtn(drug.tint) + iconBtn('nav', 'book-open', T('calc.drugInfoLink'), drug.tint).replace('data-act="nav"', 'data-act="nav" data-to="ref-' + drugId + '"'),
       body: () => header() + AA.patientCard({ derived: true }) + indicationSection() + region('basis', basisSection()) + prepSection() + doseSection() + loadingSection() +
-        region('result', resultSection()) + region('titration', titrationSection()) + region('chart', weightChartSection()) + region('warnings', warnings()) + region('actions', actions()) +
-        (AA.refsCard ? AA.refsCard(drugId, drug.tint) : '') + UI.footnote(T('calc.sourcesFooter')),
-      regions: { basis: basisSection, pin: pinButton, presets: presetsHTML, conc: concSummary, loadingTiles, result: resultSection, titration: titrationSection, chart: weightChartSection, warnings, actions },
+        region('result', resultSection()) + region('titration', titrationSection()) + region('warnings', warnings()) + region('actions', actions()) + UI.footnote(T('calc.sourcesFooter')),
+      regions: { basis: basisSection, pin: pinButton, presets: presetsHTML, conc: concSummary, loadingTiles, result: resultSection, titration: titrationSection, warnings, actions },
       sticky() {
         const out = output();
         if (!out) return '';
@@ -325,12 +322,15 @@
     const unit = T('unit.' + drug.doseUnit);
     const concTitle = T(drug.amount.concTitle);
     const conc = () => (s.totalAmount > 0 && s.totalVolumeMl > 0) ? s.totalAmount * drug.amount.entryToBase / s.totalVolumeMl : null;
+    // Gösterim katsayısı: microgramMgConc'da hesap mcg/mL, gösterim mg/mL (× 0,001)
+    const concFactor = drug.amount.concDisplayFactor || 1;
+    const concShown = v => Fmt.smart(v * concFactor);
     const weight = () => PatientStore.patient.weightKg;
     const needsWeight = () => drug.unit.weightBased && !(weight() > 0);
     const output = () => conc() == null ? null : AA.VasoactiveEngine.calculate({ drug, weightKg: weight(), concentration: conc(), direction: s.direction, rateMlPerHour: s.rate || 0, dose: s.dose });
     const isPinned = () => sameNumber(s.totalAmount, pinned.totalAmount) && sameNumber(s.totalVolumeMl, pinned.totalVolumeMl);
     const presetIndex = () => { const p = drug.presets.find(x => x.totalAmount === s.totalAmount && x.totalVolumeMl === s.totalVolumeMl); return p ? p.index : null; };
-    const amountStep = drug.unit.amount === 'unit' ? 5 : (id === 'dopamineInfusion' || id === 'dobutamineInfusion') ? 50 : id === 'dexmedetomidineInfusion' ? 0.1 : 1;
+    const amountStep = drug.amountStep || (drug.unit.amount === 'unit' ? 5 : (id === 'dopamineInfusion' || id === 'dobutamineInfusion') ? 50 : id === 'dexmedetomidineInfusion' ? 0.1 : 1);
 
     const header = () => card('<div style="display:flex;justify-content:space-between;gap:12px"><div><h1 class="sec-title" style="font-size:22px;font-weight:900">' + esc(name) + '</h1><div class="sec-sub" style="font-size:12px;color:var(--textSecondary)">' +
       esc(T('vaso.' + drug.key + '.generic')) + '</div></div><span style="font-size:26px;' + tintStyle(drug.tint) + 'color:var(--t)">' + icon(drug.icon) + '</span></div>' +
@@ -342,24 +342,49 @@
 
     const pinButton = () => { const on = isPinned(); return '<button type="button" class="pill-btn" style="' + tintStyle(on ? 'success' : 'info') + '" data-act="pin">' + icon(on ? 'circle-check' : 'pin') + esc(on ? T('prep.isDefault') : T('prep.setAsDefault')) + '</button>'; };
     const presetsHTML = () => '<div class="chips" style="' + tintStyle(drug.tint) + '">' + drug.presets.map(p => '<button type="button" class="preset' + (presetIndex() === p.index ? ' on' : '') + '" style="' + tintStyle(drug.tint) + '" data-act="preset" data-value="' + p.index + '"><b>' +
-      esc(Fmt.smart(p.totalAmount) + ' ' + T(drug.amount.entryTitle) + ' / ' + Fmt.smart(p.totalVolumeMl) + ' mL') + '</b><span>' + esc(Fmt.smart(p.totalAmount * drug.amount.entryToBase / p.totalVolumeMl) + ' ' + concTitle) + '</span></button>').join('') + '</div>';
+      esc(Fmt.smart(p.totalAmount) + ' ' + T(drug.amount.entryTitle) + ' / ' + Fmt.smart(p.totalVolumeMl) + ' mL') + '</b><span>' + esc(concShown(p.totalAmount * drug.amount.entryToBase / p.totalVolumeMl) + ' ' + concTitle) + '</span></button>').join('') + '</div>';
     const concLine = () => conc() == null ? '' : '<div style="display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--textSecondary);' + tintStyle(drug.tint) + '"><span style="color:var(--t)">' + icon('circle-check') + '</span>' +
-      UI.rich(T('vaso.concentrationLine', { concentration: Fmt.smart(conc()), unit: concTitle })) + '</div>';
+      UI.rich(T('vaso.concentrationLine', { concentration: concShown(conc()), unit: concTitle })) + '</div>';
     const prepSection = () => card(sectionHeader({ title: T('prep.title'), subtitle: T('vaso.prepSubtitle'), icon: 'flask-conical', tint: drug.tint, accessory: region('pin', pinButton()) }) +
-      '<div class="fields">' + UI.numericField({ bind: 'totalAmount', title: T('prep.totalDrug'), unit: T(drug.amount.entryTitle), icon: 'pill', value: s.totalAmount, step: amountStep, min: 0, max: 5000, tint: drug.tint }) +
+      // Dört basamaklı miktarlarda (ör. esmolol 2500 mg) alanlar alt alta dizilir; yan yana dar alanda sayı kırpılır
+      '<div class="fields' + (drug.amountStep >= 100 ? ' one' : '') + '">' + UI.numericField({ bind: 'totalAmount', title: T('prep.totalDrug'), unit: T(drug.amount.entryTitle), icon: 'pill', value: s.totalAmount, step: amountStep, min: 0, max: 5000, tint: drug.tint }) +
       UI.numericField({ bind: 'totalVolumeMl', title: T('prep.totalVolume'), unit: 'mL', icon: 'droplet', value: s.totalVolumeMl, step: 10, min: 1, max: 1000, tint: 'info' }) + '</div>' +
       region('presets', presetsHTML()) + region('concLine', concLine()));
 
     const inputSection = () => {
       if (s.direction === 'rateToDose') {
         return card(sectionHeader({ title: T('vaso.pumpRateInput'), subtitle: T('vaso.pumpRateInputSubtitle'), icon: 'gauge', tint: drug.tint }) +
-          '<div class="fields one">' + UI.numericField({ bind: 'rate', title: T('vaso.pumpRateInput'), unit: T('unit.mlPerHour'), icon: 'gauge', value: s.rate, step: 0.5, min: 0, max: 200, tint: drug.tint }) + '</div>' +
+          '<div class="fields one">' + UI.numericField({ bind: 'rate', title: T('vaso.pumpRateInput'), unit: T('unit.mlPerHour'), icon: 'gauge', value: s.rate, step: 0.5, min: 0, max: drug.rateMax || 200, tint: drug.tint }) + '</div>' +
           region('quickRates', quickRates()));
       }
       return card(sectionHeader({ title: T('vaso.doseInput'), subtitle: T('vaso.doseInputSubtitle'), icon: 'sliders-horizontal', tint: drug.tint }) +
         UI.doseSlider({ bind: 'dose', title: T('calc.targetDose'), unit, value: s.dose, min: drug.sliderRange.lo, max: drug.sliderRange.hi, step: drug.doseStep, recLo: drug.doseRange.lo, recHi: drug.doseRange.hi, tint: drug.tint, format: Fmt.dose }));
     };
-    const quickRates = () => '<div class="chips" style="' + tintStyle(drug.tint) + '">' + [1, 2, 5, 10, 20].map(v => '<button type="button" class="chip' + (s.rate === v ? ' on' : '') + '" data-act="quick-rate" data-value="' + v + '">' + esc(Fmt.smart(v)) + '</button>').join('') + '</div>';
+    const quickRates = () => '<div class="chips" style="' + tintStyle(drug.tint) + '">' + (drug.quickRates || [1, 2, 5, 10, 20]).map(v => '<button type="button" class="chip' + (s.rate === v ? ' on' : '') + '" data-act="quick-rate" data-value="' + v + '">' + esc(Fmt.smart(v)) + '</button>').join('') + '</div>';
+
+    // Yükleme dozu (ör. esmolol 500 mcg/kg, 1 dakikada): mg, mL ve verme hızı (mL/dk)
+    const loadingSection = () => {
+      const L = drug.loading;
+      if (!L) return '';
+      const c = conc(), w = weight();
+      let body = '';
+      if (!(w > 0)) body = '<p style="margin:0;font-size:12px;color:var(--warning)">' + esc(T('vaso.needWeight')) + '</p>';
+      else if (c > 0) {
+        const mcg = L.dose * w, ml = mcg / c;
+        body = '<div class="metrics three">' + metric({ title: T('vaso.loading.amount'), value: Fmt.smart(mcg / 1000), unit: T('unit.mg'), icon: 'pill', tint: 'tertiary' }) +
+          metric({ title: T('vaso.loading.volume'), value: Fmt.smart(ml), unit: 'mL', icon: 'syringe', tint: 'tertiary', emphasized: true }) +
+          metric({ title: T('vaso.loading.rate'), value: Fmt.smart(ml / L.minutes), unit: T('vaso.loading.rateUnit'), icon: 'clock', tint: 'tertiary' }) + '</div>';
+      }
+      return card(sectionHeader({ title: T('vaso.loading.title'), subtitle: T('vaso.loading.subtitle', { dose: Fmt.smart(L.dose), unit: T('unit.mcgPerKg'), minutes: Fmt.smart(L.minutes) }), icon: 'syringe', tint: 'tertiary' }) +
+        body + '<div class="sec-sub">' + esc(T('vaso.' + drug.key + '.loadingNote')) + '</div>');
+    };
+    const chartSection = () => {
+      const c = conc();
+      if (!drug.weightChart || !(c > 0)) return '';
+      const out = output();
+      const current = s.direction === 'doseToRate' ? s.dose : (out && !needsWeight() ? out.dose : null);
+      return weightChartCard({ chart: drug.weightChart, concMcgPerMl: c, concText: concShown(c) + ' ' + concTitle, doseUnit: unit, currentDose: current, recRange: drug.doseRange, tint: drug.tint });
+    };
 
     const results = () => {
       if (needsWeight()) return UI.emptyState({ icon: 'weight', title: T('calc.missingPatientTitle'), message: T('vaso.needWeight'), tint: drug.tint });
@@ -369,20 +394,24 @@
       const band = drug.bands.find(b => b.id === out.bandID);
       const bandTitle = band ? T('vaso.' + drug.key + '.band.' + band.id + '.title') : '';
       const w = weight();
-      const c = Fmt.smart(conc());
+      const c = concShown(conc());
+      const mgConc = concFactor !== 1;
       let formulaDesc, formulaSub;
-      if (drug.unit.weightBased) formulaDesc = T(r2d ? 'vaso.formula.rateToDoseWeight' : 'vaso.formula.doseToRateWeight');
+      if (drug.unit.weightBased) formulaDesc = T(r2d ? 'vaso.formula.rateToDoseWeight' + (mgConc ? 'Mg' : '') : 'vaso.formula.doseToRateWeight' + (mgConc ? 'Mg' : ''));
       else formulaDesc = T(r2d ? 'vaso.formula.rateToDose' : 'vaso.formula.doseToRate');
       const wt = Fmt.smart(w || 0);
-      if (r2d) formulaSub = drug.unit.weightBased ? '= (' + Fmt.smart(out.rateMlPerHour) + ' × ' + c + ') ÷ (60 × ' + wt + ') = ' + Fmt.dose(out.dose) + ' ' + unit
+      if (mgConc) formulaSub = r2d ? '= (' + Fmt.smart(out.rateMlPerHour) + ' × ' + c + ' × 1000) ÷ (60 × ' + wt + ') = ' + Fmt.dose(out.dose) + ' ' + unit
+        : '= (' + Fmt.dose(out.dose) + ' × 60 × ' + wt + ') ÷ (' + c + ' × 1000) = ' + Fmt.dose(out.rateMlPerHour) + ' ' + T('unit.mlPerHour');
+      else if (r2d) formulaSub = drug.unit.weightBased ? '= (' + Fmt.smart(out.rateMlPerHour) + ' × ' + c + ') ÷ (60 × ' + wt + ') = ' + Fmt.dose(out.dose) + ' ' + unit
         : '= (' + Fmt.smart(out.rateMlPerHour) + ' × ' + c + ') ÷ 60 = ' + Fmt.dose(out.dose) + ' ' + unit;
       else formulaSub = drug.unit.weightBased ? '= (' + Fmt.dose(out.dose) + ' × 60 × ' + wt + ') ÷ ' + c + ' = ' + Fmt.dose(out.rateMlPerHour) + ' ' + T('unit.mlPerHour')
         : '= (' + Fmt.dose(out.dose) + ' × 60) ÷ ' + c + ' = ' + Fmt.dose(out.rateMlPerHour) + ' ' + T('unit.mlPerHour');
       // Not: iOS'ta ağırlığa bağlı olmayan saatlik birimlerde de aynı formül metni kullanılır.
-      let tiles = metric({ title: T('vaso.perMinute'), value: Fmt.dose(out.amountPerMinute), unit: T(drug.amount.baseTitle), icon: 'clock', tint: drug.tint }) +
-        metric({ title: T('vaso.perHour'), value: Fmt.dose(out.amountPerHour), unit: T(drug.amount.baseTitle), icon: 'history', tint: drug.tint });
+      // mg/mL gösterilen ilaçta dakikalık ve saatlik miktar da mg olarak verilir
+      let tiles = metric({ title: T('vaso.perMinute'), value: Fmt.dose(out.amountPerMinute * concFactor), unit: T(mgConc ? 'unit.mg' : drug.amount.baseTitle), icon: 'clock', tint: drug.tint }) +
+        metric({ title: T('vaso.perHour'), value: Fmt.dose(out.amountPerHour * concFactor), unit: T(mgConc ? 'unit.mg' : drug.amount.baseTitle), icon: 'history', tint: drug.tint });
       if (!drug.unit.weightBased && drug.unit.amount === 'microgram' && out.perKgPerMinute != null) tiles += metric({ title: T('unit.mcgPerKgPerMinute'), value: Fmt.dose(out.perKgPerMinute), unit: T('unit.mcg'), icon: 'weight', tint: 'info' });
-      if (out.milligramPerHour != null) tiles += metric({ title: T('unit.mgPerHour'), value: Fmt.dose(out.milligramPerHour), unit: T('unit.mg'), icon: 'pill', tint: 'secondary' });
+      if (out.milligramPerHour != null && !mgConc) tiles += metric({ title: T('unit.mgPerHour'), value: Fmt.dose(out.milligramPerHour), unit: T('unit.mg'), icon: 'pill', tint: 'secondary' });
       tiles += metric({ title: T('calc.pumpRate'), value: Fmt.dose(out.rateMlPerHour), unit: T('unit.mlPerHour'), icon: 'gauge', tint: 'warning' });
 
       const result = card(sectionHeader({ title: T('result.title'), subtitle: T(r2d ? 'vaso.resultDoseSubtitle' : 'vaso.resultRateSubtitle'), icon: 'activity', tint: drug.tint, accessory: band ? badge(bandTitle, band.tint) : '' }) +
@@ -394,7 +423,7 @@
         '<div class="tbl-wrap" style="' + tintStyle(drug.tint) + '"><table class="tbl"><thead><tr><th>' + esc(T('unit.mlPerHour')) + '</th><th>' + esc(unit) + '</th></tr></thead><tbody>' +
         out.rows.map(r => '<tr class="' + (r.isCurrent ? 'cur' : '') + '"><td>' + esc(Fmt.smart(r.rate)) + '</td><td class="strong">' + esc(Fmt.dose(r.dose)) + '</td></tr>').join('') + '</tbody></table></div>' +
         '<div class="sec-sub">' + esc(drug.unit.weightBased ? T('vaso.tableFooter', { weight: Fmt.smart(w || 0) }) : T('vaso.tableFooterFixed')) + '</div>');
-      const notes = notesCard(T('vaso.notesTitle'), [1, 2, 3, 4].slice(0, drug.noteCount).map(n => T('vaso.' + drug.key + '.note' + n)), drug.tint);
+      const notes = notesCard(T('vaso.notesTitle'), Array.from({ length: drug.noteCount }, (_, i) => T('vaso.' + drug.key + '.note' + (i + 1))), drug.tint);
       const refs = AA.refsCard ? AA.refsCard(id, drug.tint) : '';
       return result + table + notes + refs + UI.warningsCard(out.warnings) + '<div class="actions">' + shareButton() + UI.addToPatientButton(drug.tint) + '</div>';
     };
@@ -402,7 +431,7 @@
     const shareText = out => {
       const lines = [name];
       if (weight() > 0) lines.push(T('share.patient') + ': ' + Fmt.smart(weight()) + ' kg');
-      lines.push(T('share.preparation') + ': ' + Fmt.smart(s.totalAmount || 0) + ' ' + T(drug.amount.entryTitle) + ' / ' + Fmt.smart(s.totalVolumeMl || 0) + ' mL = ' + Fmt.smart(conc() || 0) + ' ' + concTitle);
+      lines.push(T('share.preparation') + ': ' + Fmt.smart(s.totalAmount || 0) + ' ' + T(drug.amount.entryTitle) + ' / ' + Fmt.smart(s.totalVolumeMl || 0) + ' mL = ' + concShown(conc() || 0) + ' ' + concTitle);
       lines.push(T('calc.pumpRate') + ': ' + Fmt.dose(out.rateMlPerHour) + ' ' + T('unit.mlPerHour'));
       lines.push(T('vaso.deliveredDose') + ': ' + Fmt.dose(out.dose) + ' ' + unit);
       return shareLines(lines);
@@ -411,9 +440,9 @@
     return {
       tint: drug.tint, title: name,
       topRight: () => resetBtn(drug.tint),
-      body: () => header() + (drug.unit.weightBased ? AA.patientCard({ derived: false }) : '') + directionSection() + prepSection() + inputSection() +
-        '<div data-region="out" style="display:flex;flex-direction:column;gap:22px">' + results() + '</div>' + UI.footnote(T('vaso.footer')),
-      regions: { pin: pinButton, presets: presetsHTML, concLine, out: results, quickRates },
+      body: () => header() + (drug.unit.weightBased ? AA.patientCard({ derived: false }) : '') + directionSection() + prepSection() + region('loading', loadingSection()) + inputSection() +
+        '<div data-region="out" style="display:flex;flex-direction:column;gap:22px">' + results() + '</div>' + region('chart', chartSection()) + UI.footnote(T('vaso.footer')),
+      regions: { pin: pinButton, presets: presetsHTML, concLine, out: results, quickRates, loading: loadingSection, chart: chartSection },
       get(path) { return { totalAmount: s.totalAmount, totalVolumeMl: s.totalVolumeMl, rate: s.rate, dose: s.dose }[path]; },
       set(path, value) { s[path] = value; persist(); },
       act: {
